@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Battle — Colorful Strategy Game</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:#fff;background:radial-gradient(circle at 15% 10%,#7c3aed 0,transparent 34%),radial-gradient(circle at 90% 0,#ec4899 0,transparent 30%),linear-gradient(135deg,#0f172a,#172554 55%,#134e4a);min-height:100vh}
+  main{max-width:1100px;margin:auto;padding:28px 18px 40px} h1{font-size:clamp(2.2rem,6vw,4.5rem);margin:0;line-height:1} h1 span{background:linear-gradient(90deg,#facc15,#fb7185,#38bdf8);-webkit-background-clip:text;color:transparent}
+  .sub{color:#dbeafe;font-size:1.05rem;max-width:760px} .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:20px 0}
+  .pill{background:#ffffff1f;border:1px solid #ffffff35;border-radius:999px;padding:9px 14px;backdrop-filter:blur(8px)} button{border:0;border-radius:999px;padding:11px 18px;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#f59e0b,#ec4899);color:white;box-shadow:0 10px 25px #0005}
+  #board{position:relative;height:min(68vh,620px);min-height:430px;border:1px solid #ffffff35;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,#14532dcc,#0f766ecc 48%,#1d4ed8cc);box-shadow:0 30px 70px #0008}
+  #board:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 80%,#fde68a55,transparent 18%),radial-gradient(circle at 78% 22%,#f9a8d455,transparent 20%),repeating-linear-gradient(45deg,#ffffff08 0 18px,transparent 18px 36px)}
+  svg{position:absolute;inset:0;width:100%;height:100%} line{stroke:#ffffff55;stroke-width:3;stroke-dasharray:8 9}
+  .tower{position:absolute;width:92px;height:92px;transform:translate(-50%,-50%);border-radius:26px;display:grid;place-items:center;text-align:center;cursor:pointer;border:3px solid #fff8;box-shadow:0 18px 35px #0007;transition:.2s;user-select:none}
+  .tower:hover{transform:translate(-50%,-54%) scale(1.05)} .tower.selected{outline:5px solid #facc15;transform:translate(-50%,-50%) scale(1.1)}
+  .player{background:linear-gradient(145deg,#2563eb,#06b6d4)} .enemy{background:linear-gradient(145deg,#dc2626,#f97316)} .neutral{background:linear-gradient(145deg,#64748b,#a855f7)}
+  .icon{font-size:30px;line-height:1}.count{font-size:25px;font-weight:900;line-height:1}.label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .squad{position:absolute;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 8px 18px #0008;z-index:3}
+  #message{font-weight:800;color:#fef3c7} .help{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:18px}.card{background:#ffffff14;border:1px solid #ffffff2c;border-radius:20px;padding:16px}.card b{color:#fde68a}
+  @media(max-width:640px){.tower{width:72px;height:72px;border-radius:20px}.count{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏰 Tower <span>Battle</span></h1>
+  <p class="sub">A colorful browser strategy game. Capture every tower before the orange army captures yours.</p>
+  <div class="bar">
+    <span class="pill">🔵 Your troops: <b id="playerScore">0</b></span>
+    <span class="pill">🟠 Enemy troops: <b id="enemyScore">0</b></span>
+    <span class="pill" id="message">Select one of your blue towers, then tap a target.</span>
+    <button id="restart">↻ New game</button>
+  </div>
+  <section id="board" aria-label="Tower Battle game board"></section>
+  <div class="help">
+    <div class="card"><b>1. Select</b><p>Tap a blue tower to select it.</p></div>
+    <div class="card"><b>2. Attack</b><p>Tap any other tower to send half its troops.</p></div>
+    <div class="card"><b>3. Grow</b><p>Owned towers create troops over time. Bigger towers grow faster.</p></div>
+    <div class="card"><b>4. Win</b><p>Capture all enemy towers and stop their travelling squads.</p></div>
+  </div>
+</main>
+<script src="game-logic.js"></script>
+<script>
+  const { createGame, sendTroops, step, enemyMove } = TowerBattleLogic;
+  let game = createGame();
+  let selected = null;
+  const board = document.getElementById("board");
+  const message = document.getElementById("message");
+
+  function towerById(id){ return game.towers.find(t => t.id === id); }
+  function render(){
+    const lines = game.towers.flatMap((a,i)=>game.towers.slice(i+1).map(b=>`<line x1="${a.x}%" y1="${a.y}%" x2="${b.x}%" y2="${b.y}%"/>`)).join("");
+    board.innerHTML = `<svg>${lines}</svg>` +
+      game.towers.map(t=>`<div class="tower ${t.owner} ${selected===t.id?"selected":""}" data-id="${t.id}" style="left:${t.x}%;top:${t.y}%" role="button" aria-label="${t.owner} tower with ${Math.floor(t.troops)} troops"><div><div class="icon">${t.level===2?"🏯":"🏰"}</div><div class="count">${Math.floor(t.troops)}</div><div class="label">${t.owner}</div></div></div>`).join("") +
+      game.squads.map(s=>{const a=towerById(s.fromId),b=towerById(s.toId);const x=a.x+(b.x-a.x)*s.progress,y=a.y+(b.y-a.y)*s.progress;return `<div class="squad ${s.owner}" style="left:${x}%;top:${y}%">${s.count}</div>`}).join("");
+    document.getElementById("playerScore").textContent = Math.floor(game.towers.filter(t=>t.owner==="player").reduce((n,t)=>n+t.troops,0));
+    document.getElementById("enemyScore").textContent = Math.floor(game.towers.filter(t=>t.owner==="enemy").reduce((n,t)=>n+t.troops,0));
+    if(game.winner) message.textContent = game.winner === "player" ? "🎉 You win! Every enemy tower is yours." : "💥 Enemy wins this round. Try a new game.";
+    board.querySelectorAll(".tower").forEach(el=>el.addEventListener("click",()=>tapTower(Number(el.dataset.id))));
+  }
+  function tapTower(id){
+    const tower = towerById(id);
+    if(selected === null){
+      if(tower.owner !== "player"){ message.textContent = "Pehle apna blue tower select karo."; return; }
+      selected = id; message.textContent = "Now tap the tower you want to attack or support.";
+    } else if(selected === id){
+      selected = null; message.textContent = "Selection cleared.";
+    } else {
+      const squad = sendTroops(game, selected, id, "player");
+      message.textContent = squad ? `⚔️ ${squad.count} troops are marching!` : "That move is not possible yet.";
+      selected = null;
+    }
+    render();
+  }
+  document.getElementById("restart").addEventListener("click",()=>{game=createGame();selected=null;message.textContent="New game started. Select a blue tower.";render();});
+  setInterval(()=>{step(game,.25);render();},250);
+  setInterval(()=>{enemyMove(game);render();},2600);
+  render();
+</script>
+</body>
+</html>
