@@ -28,7 +28,7 @@
   <div class="bar">
     <span class="pill">🔵 Your troops: <b id="playerScore">0</b></span>
     <span class="pill">🟠 Enemy troops: <b id="enemyScore">0</b></span>
-    <span class="pill" id="message">Select one of your blue towers, then tap a target.</span>
+    <span class="pill" id="message">Apna ek blue tower select karo, phir target par tap karo.</span>
     <button id="restart">↻ New game</button>
   </div>
   <section id="board" aria-label="Tower Battle game board"></section>
@@ -62,17 +62,17 @@
     const tower = towerById(id);
     if(selected === null){
       if(tower.owner !== "player"){ message.textContent = "Pehle apna blue tower select karo."; return; }
-      selected = id; message.textContent = "Now tap the tower you want to attack or support.";
+      selected = id; message.textContent = "Ab jis tower par attack ya support bhejna hai, use tap karo.";
     } else if(selected === id){
-      selected = null; message.textContent = "Selection cleared.";
+      selected = null; message.textContent = "Selection hata diya.";
     } else {
       const squad = sendTroops(game, selected, id, "player");
-      message.textContent = squad ? `⚔️ ${squad.count} troops are marching!` : "That move is not possible yet.";
+      message.textContent = squad ? `⚔️ ${squad.count} troops are marching!` : "Abhi ye move nahi ho sakta, troops thode badhne do.";
       selected = null;
     }
     render();
   }
-  document.getElementById("restart").addEventListener("click",()=>{game=createGame();selected=null;message.textContent="New game started. Select a blue tower.";render();});
+  document.getElementById("restart").addEventListener("click",()=>{game=createGame();selected=null;message.textContent="Naya game shuru. Apna blue tower select karo.";render();});
   setInterval(()=>{step(game,.25);render();},250);
   setInterval(()=>{enemyMove(game);render();},2600);
   render();

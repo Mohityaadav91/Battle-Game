@@ -5,6 +5,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
+  // Starting position: two towers each, with neutral towers in the middle.
   function createGame() {
     return {
       tick: 0,
@@ -25,6 +26,7 @@
     const from = game.towers.find((t) => t.id === fromId);
     const to = game.towers.find((t) => t.id === toId);
     if (!from || !to || from === to || from.owner !== owner || game.winner) return null;
+    // Sending half keeps some defence behind instead of emptying the tower.
     const count = Math.floor(from.troops / 2);
     if (count < 1) return null;
     from.troops -= count;
@@ -66,6 +68,7 @@
     return game;
   }
 
+  // Simple AI for now: use the strongest enemy tower and attack a weak target.
   function enemyMove(game) {
     const mine = game.towers.filter((t) => t.owner === "enemy").sort((a, b) => b.troops - a.troops)[0];
     if (!mine || mine.troops < 18) return null;
